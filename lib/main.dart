@@ -525,3 +525,5 @@ class AvrMark extends StatelessWidget {
     );
   }
 }
+
+// iOS Cloud Build: formatting and unsigned IPA packaging enabled.
