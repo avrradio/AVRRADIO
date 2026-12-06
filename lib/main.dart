@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 void main() => runApp(const AvrApp());
 
@@ -114,7 +115,7 @@ class _AvrAppState extends State<AvrApp> {
           appBar: AppBar(
             title: Row(
               children: [
-                const AvrMark(size: 38),
+                const AvrMark(size: 42),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -209,7 +210,7 @@ class _AvrAppState extends State<AvrApp> {
           ),
           child: Column(
             children: [
-              const AvrMark(size: 104, light: true),
+              const AvrMark(size: 132),
               const SizedBox(height: 15),
               Text(
                 tr('welcome'),
@@ -264,7 +265,7 @@ class _AvrAppState extends State<AvrApp> {
       padding: const EdgeInsets.all(18),
       children: [
         const SizedBox(height: 20),
-        const AvrMark(size: 120),
+        const AvrMark(size: 148),
         const SizedBox(height: 18),
         Center(
           child: Text(
@@ -495,33 +496,12 @@ class AvrMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = light ? Colors.white : avrBlue;
-    return Container(
+    return SvgPicture.asset(
+      'assets/avr_logo.svg',
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: light ? Colors.white.withValues(alpha: 0.12) : Colors.white,
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: light ? Colors.white70 : avrBlue.withValues(alpha: 0.18),
-          width: 2,
-        ),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.graphic_eq_rounded, color: foreground, size: size * 0.34),
-          Text(
-            'AVR',
-            style: TextStyle(
-              color: foreground,
-              fontSize: size * 0.23,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 1.2,
-            ),
-          ),
-        ],
-      ),
+      fit: BoxFit.contain,
+      semanticsLabel: 'Afghanistan Voice Radio logo',
     );
   }
 }
