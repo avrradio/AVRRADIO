@@ -201,7 +201,7 @@ class _AvrAppState extends State<AvrApp> {
             borderRadius: BorderRadius.circular(26),
             boxShadow: [
               BoxShadow(
-                color: avrNavy.withOpacity(0.18),
+                color: avrNavy.withValues(alpha: 0.18),
                 blurRadius: 18,
                 offset: const Offset(0, 9),
               ),
@@ -293,9 +293,9 @@ class _AvrAppState extends State<AvrApp> {
       width: double.infinity,
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.12),
+        color: Colors.white.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white.withOpacity(0.45)),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.45)),
       ),
       child: Column(
         children: [
@@ -380,7 +380,7 @@ class _AvrAppState extends State<AvrApp> {
           color: Colors.white,
           child: SwitchListTile(
             value: lowData,
-            activeColor: avrBlue,
+            activeThumbColor: avrBlue,
             onChanged: (value) => setState(() => lowData = value),
             secondary: const Icon(
               Icons.signal_cellular_alt_rounded,
@@ -500,10 +500,10 @@ class AvrMark extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: light ? Colors.white.withOpacity(0.12) : Colors.white,
+        color: light ? Colors.white.withValues(alpha: 0.12) : Colors.white,
         shape: BoxShape.circle,
         border: Border.all(
-          color: light ? Colors.white70 : avrBlue.withOpacity(0.18),
+          color: light ? Colors.white70 : avrBlue.withValues(alpha: 0.18),
           width: 2,
         ),
       ),
