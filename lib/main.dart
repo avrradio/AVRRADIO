@@ -409,7 +409,12 @@ class _AvrAppState extends State<AvrApp> {
     );
   }
 
-  Future<void> _openWebsite() async {\n    final uri = Uri.parse('https://www.avrnews.com');\n    await launchUrl(uri, mode: LaunchMode.externalApplication);\n  }\n\n  Widget _buildSettings() {
+  Future<void> _openWebsite() async {
+    final uri = Uri.parse('https://www.avrnews.com');
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  Widget _buildSettings() {
     return ListView(
       padding: const EdgeInsets.all(18),
       children: [
