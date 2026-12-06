@@ -27,6 +27,9 @@ jobs:
       - name: Generate iOS platform project
         run: flutter create --platforms=ios .
 
+      - name: Set iOS app display name
+        run: /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName AVR Radio" ios/Runner/Info.plist
+
       - name: Remove generated placeholder test
         run: rm -f test/widget_test.dart
 
