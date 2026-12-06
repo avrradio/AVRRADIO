@@ -27,6 +27,9 @@ jobs:
       - name: Generate iOS platform project
         run: flutter create --platforms=ios .
 
+      - name: Remove generated placeholder test
+        run: rm -f test/widget_test.dart
+
       - name: Install Flutter dependencies
         run: flutter pub get
 
