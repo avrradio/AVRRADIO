@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 void main() => runApp(const AvrApp());
 
@@ -21,6 +22,16 @@ class _AvrAppState extends State<AvrApp> {
 
   static const Map<String, Map<String, String>> translations = {
     'ps': {
+      'latestNews': 'تازه خبرونه',
+      'radioShows': 'راډیويي خپرونې',
+      'education': 'تعلیمي پروګرامونه',
+      'artLiterature': 'هنر او ادب',
+      'german': 'د جرمني ژبې زده کړه',
+      'website': 'وېبپاڼه',
+      'visitWebsite': 'د AVR خبرونو وېبپاڼه پرانیزئ',
+      'podcasts': 'پوډکاسټونه',
+      'schedule': 'د خپرونو مهالوېش',
+      'women': 'د ښځو تعلیم',
       'app': 'AVR Radio',
       'tagline': 'ستاسې غږ، ستاسې راډیو',
       'home': 'کور',
@@ -44,6 +55,16 @@ class _AvrAppState extends State<AvrApp> {
       'chooseLanguage': 'ژبه وټاکئ',
     },
     'fa': {
+      'latestNews': 'تازه‌ترین خبرها',
+      'radioShows': 'برنامه‌های رادیویی',
+      'education': 'برنامه‌های آموزشی',
+      'artLiterature': 'هنر و ادبیات',
+      'german': 'آموزش زبان آلمانی',
+      'website': 'وب‌سایت',
+      'visitWebsite': 'وب‌سایت خبری AVR را باز کنید',
+      'podcasts': 'پادکست‌ها',
+      'schedule': 'جدول برنامه‌ها',
+      'women': 'آموزش زنان',
       'app': 'AVR Radio',
       'tagline': 'صدای شما، رادیوی شما',
       'home': 'خانه',
@@ -67,6 +88,16 @@ class _AvrAppState extends State<AvrApp> {
       'chooseLanguage': 'زبان را انتخاب کنید',
     },
     'en': {
+      'latestNews': 'Latest News',
+      'radioShows': 'Radio Shows',
+      'education': 'Educational Programmes',
+      'artLiterature': 'Arts & Literature',
+      'german': 'Learn German',
+      'website': 'Website',
+      'visitWebsite': 'Visit the AVR news website',
+      'podcasts': 'Podcasts',
+      'schedule': 'Programme Schedule',
+      'women': 'Women’s Education',
       'app': 'AVR Radio',
       'tagline': 'Your voice, your radio',
       'home': 'Home',
@@ -248,12 +279,12 @@ class _AvrAppState extends State<AvrApp> {
           mainAxisSpacing: 12,
           childAspectRatio: 1.45,
           children: [
-            _feature(Icons.mic_rounded, tr('programs')),
-            _feature(Icons.headphones_rounded, tr('podcasts')),
-            _feature(Icons.calendar_month_rounded, tr('schedule')),
+            _feature(Icons.newspaper_rounded, tr('latestNews')),
+            _feature(Icons.mic_rounded, tr('radioShows')),
             _feature(Icons.school_rounded, tr('education')),
-            _feature(Icons.menu_book_rounded, tr('women')),
-            _feature(Icons.newspaper_rounded, tr('news')),
+            _feature(Icons.auto_stories_rounded, tr('artLiterature')),
+            _feature(Icons.translate_rounded, tr('german')),
+            _feature(Icons.radio_rounded, tr('live')),
           ],
         ),
       ],
@@ -349,9 +380,23 @@ class _AvrAppState extends State<AvrApp> {
           ),
         ),
         const SizedBox(height: 14),
-        _infoCard(Icons.newspaper_rounded, tr('news')),
-        _infoCard(Icons.mic_rounded, tr('programs')),
+        _infoCard(Icons.newspaper_rounded, tr('latestNews')),
+        _infoCard(Icons.mic_rounded, tr('radioShows')),
+        _infoCard(Icons.school_rounded, tr('education')),
+        _infoCard(Icons.auto_stories_rounded, tr('artLiterature')),
+        _infoCard(Icons.translate_rounded, tr('german')),
         _infoCard(Icons.headphones_rounded, tr('podcasts')),
+        const SizedBox(height: 10),
+        Card(
+          color: Colors.white,
+          child: ListTile(
+            leading: const Icon(Icons.public_rounded, color: avrBlue),
+            title: Text(tr('website'), style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: const Text('www.avrnews.com'),
+            trailing: const Icon(Icons.open_in_new_rounded),
+            onTap: _openWebsite,
+          ),
+        ),
         Padding(
           padding: const EdgeInsets.only(top: 12),
           child: Text(
@@ -364,7 +409,7 @@ class _AvrAppState extends State<AvrApp> {
     );
   }
 
-  Widget _buildSettings() {
+  Future<void> _openWebsite() async {\n    final uri = Uri.parse('https://www.avrnews.com');\n    await launchUrl(uri, mode: LaunchMode.externalApplication);\n  }\n\n  Widget _buildSettings() {
     return ListView(
       padding: const EdgeInsets.all(18),
       children: [
@@ -483,6 +528,8 @@ class _AvrAppState extends State<AvrApp> {
         leading: Icon(icon, color: avrBlue, size: 30),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Text(tr('comingSoon')),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: _openWebsite,
       ),
     );
   }
