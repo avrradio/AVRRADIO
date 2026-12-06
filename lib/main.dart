@@ -20,7 +20,7 @@ class _AvrAppState extends State<AvrApp> {
 
   static const Map<String, Map<String, String>> translations = {
     'ps': {
-      'app': 'افغانستان غږ راډیو',
+      'app': 'AVR Radio',
       'tagline': 'ستاسې غږ، ستاسې راډیو',
       'home': 'کور',
       'radio': 'راډیو',
@@ -43,7 +43,7 @@ class _AvrAppState extends State<AvrApp> {
       'chooseLanguage': 'ژبه وټاکئ',
     },
     'fa': {
-      'app': 'رادیو صدای افغانستان',
+      'app': 'AVR Radio',
       'tagline': 'صدای شما، رادیوی شما',
       'home': 'خانه',
       'radio': 'رادیو',
@@ -66,7 +66,7 @@ class _AvrAppState extends State<AvrApp> {
       'chooseLanguage': 'زبان را انتخاب کنید',
     },
     'en': {
-      'app': 'Afghanistan Voice Radio',
+      'app': 'AVR Radio',
       'tagline': 'Your voice, your radio',
       'home': 'Home',
       'radio': 'Radio',
@@ -97,7 +97,7 @@ class _AvrAppState extends State<AvrApp> {
     final rtl = language != 'en';
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Afghanistan Voice Radio',
+      title: 'AVR Radio',
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: avrBlue),
