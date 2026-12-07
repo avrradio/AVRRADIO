@@ -37,6 +37,7 @@ class _AvrAppState extends State<AvrApp> {
   String _currentTrack = 'Afghanistan Voice Radio';
   String _currentArtist = 'Live Radio';
   String? _playbackError;
+  String _playbackStatus = 'Ready';
 
   static const Map<String, Map<String, String>> translations = {
     'ps': {
@@ -139,6 +140,14 @@ class _AvrAppState extends State<AvrApp> {
         _isPlaying = state.playing;
         _isLoadingStream = state.processingState == ProcessingState.loading ||
             state.processingState == ProcessingState.buffering;
+        if (state.playing) {
+          _playbackStatus = 'Playing';
+        } else if (state.processingState == ProcessingState.buffering ||
+            state.processingState == ProcessingState.loading) {
+          _playbackStatus = 'Buffering audio...';
+        } else if (state.processingState == ProcessingState.completed) {
+          _playbackStatus = 'Stream ended';
+        }
       });
     });
     _playbackEventSubscription = _audioPlayer.playbackEventStream.listen(
@@ -149,6 +158,7 @@ class _AvrAppState extends State<AvrApp> {
           _isPlaying = false;
           _isLoadingStream = false;
           _playbackError = 'Audio error: $error';
+          _playbackStatus = 'Playback error';
         });
       },
     );
@@ -176,6 +186,12 @@ class _AvrAppState extends State<AvrApp> {
     try {
       if (_audioPlayer.playing) {
         await _audioPlayer.pause();
+        if (mounted) {
+          setState(() {
+            _isPlaying = false;
+            _playbackStatus = 'Paused';
+          });
+        }
         return;
       }
 
@@ -183,15 +199,25 @@ class _AvrAppState extends State<AvrApp> {
         setState(() {
           _isLoadingStream = true;
           _playbackError = null;
+          _playbackStatus = 'Connecting to AVR...';
         });
       }
 
-      // Configure the native iOS/Android media audio session before playback.
-      final audioSession = await AudioSession.instance;
-      await audioSession.configure(const AudioSessionConfiguration.music());
-      await audioSession.setActive(true);
+      // Configure the native media session with a bounded wait so the
+      // control cannot remain stuck indefinitely.
+      final audioSession = await AudioSession.instance
+          .timeout(const Duration(seconds: 10));
+      await audioSession
+          .configure(const AudioSessionConfiguration.music())
+          .timeout(const Duration(seconds: 10));
+      await audioSession
+          .setActive(true)
+          .timeout(const Duration(seconds: 10));
 
-      // Load the live stream as a network URI.
+      if (mounted) {
+        setState(() => _playbackStatus = 'Loading live stream...');
+      }
+
       if (!_streamLoaded) {
         await _audioPlayer
             .setAudioSource(AudioSource.uri(Uri.parse(streamUrl)))
@@ -199,18 +225,25 @@ class _AvrAppState extends State<AvrApp> {
         _streamLoaded = true;
       }
 
-      // Keep playback errors visible instead of silently swallowing them.
-      unawaited(
-        _audioPlayer.play().catchError((Object error) {
-          if (mounted) {
-            setState(() {
-              _isPlaying = false;
-              _isLoadingStream = false;
-              _playbackError = 'Playback failed: $error';
-            });
-          }
-        }),
-      );
+      if (mounted) {
+        setState(() {
+          _isLoadingStream = false;
+          _playbackStatus = 'Starting playback...';
+        });
+      }
+
+      // play() completes only when playback is stopped, so run it without
+      // awaiting and surface any asynchronous failure in the UI.
+      unawaited(_audioPlayer.play().catchError((Object error) {
+        if (mounted) {
+          setState(() {
+            _isPlaying = false;
+            _isLoadingStream = false;
+            _playbackError = 'Playback failed: $error';
+            _playbackStatus = 'Playback error';
+          });
+        }
+      }));
     } catch (error) {
       _streamLoaded = false;
       if (mounted) {
@@ -218,6 +251,7 @@ class _AvrAppState extends State<AvrApp> {
           _isPlaying = false;
           _isLoadingStream = false;
           _playbackError = 'Playback failed: $error';
+          _playbackStatus = 'Connection or audio setup failed';
         });
       }
     }
@@ -512,7 +546,7 @@ class _AvrAppState extends State<AvrApp> {
                   ),
           ),
           Text(
-            _playbackError ?? tr('notConnected'),
+            _playbackError ?? 'Status: $_playbackStatus',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: _playbackError == null
