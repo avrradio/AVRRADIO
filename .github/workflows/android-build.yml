@@ -43,7 +43,7 @@ jobs:
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
               '''
-              content = content.replace("<application", permissions + "\\n    <application", 1)
+              content = content.replace("<application", permissions + chr(10) + "    <application", 1)
 
           if "xmlns:tools=" not in content:
               content = content.replace("<manifest ", '<manifest xmlns:tools="http://schemas.android.com/tools" ', 1)
@@ -76,7 +76,7 @@ jobs:
               </receiver>
           '''
           if "com.ryanheise.audioservice.AudioService" not in content:
-              content = content.replace("</application>", service + "\\n    </application>", 1)
+              content = content.replace("</application>", service + chr(10) + "    </application>", 1)
 
           manifest.write_text(content)
           assert 'android:name=".MainActivity"' in content, "Flutter launcher activity was changed"
