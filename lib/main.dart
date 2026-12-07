@@ -210,11 +210,7 @@ class _AvrAppState extends State<AvrApp> {
           _playbackStatus = 'Buffering audio...';
         } else if (state.processingState == ProcessingState.completed) {
           _playbackStatus = 'Stream ended';
-        } else if (state.processingState == ProcessingState.error) {
-          _isPlaying = false;
-          _isLoadingStream = false;
-          _playbackStatus = 'Playback error';
-        }
+
       });
     });
     _playbackEventSubscription = _audioPlayer.playbackEventStream.listen(
