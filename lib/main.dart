@@ -135,10 +135,8 @@ class _AvrAppState extends State<AvrApp> {
       const Duration(seconds: 15),
       (_) => _refreshNowPlaying(),
     );
-    // Start the live radio automatically when the app first opens.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _togglePlayback();
-    });
+    // Do not auto-start playback. Let the user start the stream so
+    // the Play control is immediately available when the screen opens.
   }
 
   @override
