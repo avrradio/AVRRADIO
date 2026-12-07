@@ -1,4 +1,9 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:just_audio/just_audio.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -19,6 +24,16 @@ class _AvrAppState extends State<AvrApp> {
   String language = 'ps';
   int selectedTab = 0;
   bool lowData = true;
+  static const String streamUrl = 'https://a4.asurahosting.com:8580/radio.mp3';
+  static const String nowPlayingUrl = 'https://a4.asurahosting.com/api/nowplaying/770';
+  final AudioPlayer _audioPlayer = AudioPlayer();
+  Timer? _nowPlayingTimer;
+  bool _isPlaying = false;
+  bool _isLoadingStream = false;
+  bool _streamLoaded = false;
+  String _currentTrack = 'Afghanistan Voice Radio';
+  String _currentArtist = 'Live Radio';
+  String? _playbackError;
 
   static const Map<String, Map<String, String>> translations = {
     'ps': {
@@ -40,7 +55,7 @@ class _AvrAppState extends State<AvrApp> {
       'settings': 'تنظیمات',
       'welcome': 'ښه راغلاست!',
       'live': 'ژوندۍ راډیو',
-      'notConnected': 'د ژوندۍ خپرونې رسمي لینک به د راډیو له سرور سره تر تایید وروسته ونښلول شي.',
+      'notConnected': 'د ژوندۍ خپرونې د اورېدو لپاره Play کېکاږئ.',
       'listen': 'د خپرونې د پیل لپاره چمتووالی',
       'explore': 'د AVR برخې',
       'programs': 'راډیويي خپرونې',
@@ -69,7 +84,7 @@ class _AvrAppState extends State<AvrApp> {
       'settings': 'تنظیمات',
       'welcome': 'خوش آمدید!',
       'live': 'رادیوی زنده',
-      'notConnected': 'پیوند رسمی پخش زنده پس از تأیید سرور رادیو وصل خواهد شد.',
+      'notConnected': 'برای شنیدن پخش زنده، دکمهٔ پخش را بزنید.',
       'listen': 'آماده‌سازی برای پخش',
       'explore': 'بخش‌های AVR',
       'programs': 'برنامه‌های رادیویی',
@@ -98,7 +113,7 @@ class _AvrAppState extends State<AvrApp> {
       'settings': 'Settings',
       'welcome': 'Welcome!',
       'live': 'Live Radio',
-      'notConnected': 'The official live stream will be connected after the radio server URL is confirmed.',
+      'notConnected': 'Press play to listen to the live broadcast.',
       'listen': 'Preparing the live broadcast',
       'explore': 'Explore AVR',
       'programs': 'Radio Programs',
@@ -111,6 +126,83 @@ class _AvrAppState extends State<AvrApp> {
   };
 
   String tr(String key) => translations[language]![key] ?? key;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshNowPlaying();
+    _nowPlayingTimer = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) => _refreshNowPlaying(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _nowPlayingTimer?.cancel();
+    _audioPlayer.dispose();
+    super.dispose();
+  }
+
+  Future<void> _togglePlayback() async {
+    if (_isLoadingStream) return;
+    if (_isPlaying) {
+      await _audioPlayer.pause();
+      if (mounted) setState(() => _isPlaying = false);
+      return;
+    }
+
+    setState(() {
+      _isLoadingStream = true;
+      _playbackError = null;
+    });
+    try {
+      if (!_streamLoaded) {
+        await _audioPlayer.setUrl(streamUrl);
+        _streamLoaded = true;
+      }
+      await _audioPlayer.play();
+      if (mounted) setState(() => _isPlaying = true);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _playbackError = language == 'en'
+              ? 'Unable to start the live stream. Please try again.'
+              : language == 'fa'
+                  ? 'پخش زنده آغاز نشد؛ دوباره تلاش کنید.'
+                  : 'ژوندۍ خپرونه پیل نه شوه؛ بیا هڅه وکړئ.';
+          _isPlaying = false;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _isLoadingStream = false);
+    }
+  }
+
+  Future<void> _refreshNowPlaying() async {
+    try {
+      final response = await http
+          .get(Uri.parse(nowPlayingUrl))
+          .timeout(const Duration(seconds: 8));
+      if (response.statusCode != 200) return;
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      final now = data['now_playing'] as Map<String, dynamic>?;
+      final song = now?['song'] as Map<String, dynamic>?;
+      final title = song?['title']?.toString();
+      final artist = song?['artist']?.toString();
+      if (!mounted || (title == null && artist == null)) return;
+      setState(() {
+        _currentTrack = (title == null || title.isEmpty)
+            ? 'Afghanistan Voice Radio'
+            : title;
+        _currentArtist = (artist == null || artist.isEmpty)
+            ? 'Live Radio'
+            : artist;
+      });
+    } catch (_) {
+      // Keep the last known track details if the API is temporarily unavailable.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -309,6 +401,7 @@ class _AvrAppState extends State<AvrApp> {
   }
 
   Widget _livePanel() {
+    final foreground = Colors.white;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
@@ -326,26 +419,61 @@ class _AvrAppState extends State<AvrApp> {
               const SizedBox(width: 8),
               Text(
                 tr('live').toUpperCase(),
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: foreground,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          const Icon(
-            Icons.play_circle_fill_rounded,
-            color: Colors.white,
-            size: 68,
-          ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
           Text(
-            tr('notConnected'),
+            _currentTrack,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Color(0xFFE0E9FF),
+            style: TextStyle(
+              color: foreground,
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            _currentArtist,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Color(0xFFE0E9FF)),
+          ),
+          const SizedBox(height: 12),
+          IconButton(
+            onPressed: _isLoadingStream ? null : _togglePlayback,
+            iconSize: 66,
+            color: foreground,
+            tooltip: _isPlaying ? 'Pause' : 'Play',
+            icon: _isLoadingStream
+                ? const SizedBox(
+                    width: 42,
+                    height: 42,
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                      strokeWidth: 3,
+                    ),
+                  )
+                : Icon(
+                    _isPlaying
+                        ? Icons.pause_circle_filled_rounded
+                        : Icons.play_circle_fill_rounded,
+                  ),
+          ),
+          Text(
+            _playbackError ?? tr('notConnected'),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: _playbackError == null
+                  ? const Color(0xFFE0E9FF)
+                  : const Color(0xFFFFD6D6),
               fontSize: 11,
               height: 1.4,
             ),
