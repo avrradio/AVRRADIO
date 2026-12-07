@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:just_audio/just_audio.dart';
+import 'package:audio_session/audio_session.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -185,17 +186,31 @@ class _AvrAppState extends State<AvrApp> {
         });
       }
 
-      // Load the stream as an explicit URI source. The player-state and
-      // error listeners above keep the controls synchronized on both OSes.
+      // Configure the native iOS/Android media audio session before playback.
+      final audioSession = await AudioSession.instance;
+      await audioSession.configure(const AudioSessionConfiguration.music());
+      await audioSession.setActive(true);
+
+      // Load the live stream as a network URI.
       if (!_streamLoaded) {
         await _audioPlayer
             .setAudioSource(AudioSource.uri(Uri.parse(streamUrl)))
-            .timeout(const Duration(seconds: 20));
+            .timeout(const Duration(seconds: 25));
         _streamLoaded = true;
       }
 
-      // play() remains active for the lifetime of a live stream.
-      unawaited(_audioPlayer.play());
+      // Keep playback errors visible instead of silently swallowing them.
+      unawaited(
+        _audioPlayer.play().catchError((Object error) {
+          if (mounted) {
+            setState(() {
+              _isPlaying = false;
+              _isLoadingStream = false;
+              _playbackError = 'Playback failed: $error';
+            });
+          }
+        }),
+      );
     } catch (error) {
       _streamLoaded = false;
       if (mounted) {
