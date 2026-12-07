@@ -28,6 +28,8 @@ class _AvrAppState extends State<AvrApp> {
   static const String nowPlayingUrl = 'https://a4.asurahosting.com/api/nowplaying/770';
   final AudioPlayer _audioPlayer = AudioPlayer();
   Timer? _nowPlayingTimer;
+  StreamSubscription<PlayerState>? _playerStateSubscription;
+  StreamSubscription<PlayerException>? _playerErrorSubscription;
   bool _isPlaying = false;
   bool _isLoadingStream = false;
   bool _streamLoaded = false;
@@ -130,6 +132,22 @@ class _AvrAppState extends State<AvrApp> {
   @override
   void initState() {
     super.initState();
+    _playerStateSubscription = _audioPlayer.playerStateStream.listen((state) {
+      if (!mounted) return;
+      setState(() {
+        _isPlaying = state.playing;
+        _isLoadingStream = state.processingState == ProcessingState.loading ||
+            state.processingState == ProcessingState.buffering;
+      });
+    });
+    _playerErrorSubscription = _audioPlayer.errorStream.listen((error) {
+      if (!mounted) return;
+      setState(() {
+        _isPlaying = false;
+        _isLoadingStream = false;
+        _playbackError = 'Audio error: ${error.message}';
+      });
+    });
     _refreshNowPlaying();
     _nowPlayingTimer = Timer.periodic(
       const Duration(seconds: 15),
@@ -142,59 +160,48 @@ class _AvrAppState extends State<AvrApp> {
   @override
   void dispose() {
     _nowPlayingTimer?.cancel();
+    _playerStateSubscription?.cancel();
+    _playerErrorSubscription?.cancel();
     _audioPlayer.dispose();
     super.dispose();
   }
 
   Future<void> _togglePlayback() async {
     if (_isLoadingStream) return;
-    if (_isPlaying) {
-      await _audioPlayer.pause();
-      if (mounted) setState(() => _isPlaying = false);
-      return;
-    }
 
-    setState(() {
-      _isLoadingStream = true;
-      _playbackError = null;
-    });
     try {
-      if (!_streamLoaded) {
-        // A live Icecast stream may take time to return its headers. Never
-        // leave the UI stuck in the loading state if the server does not respond.
-        await _audioPlayer
-            .setUrl(streamUrl)
-            .timeout(const Duration(seconds: 15));
-        _streamLoaded = true;
+      if (_audioPlayer.playing) {
+        await _audioPlayer.pause();
+        return;
       }
-      if (mounted) setState(() => _isPlaying = true);
-      unawaited(
-        _audioPlayer.play().catchError((Object error) {
-          if (mounted) {
-            setState(() {
-              _isPlaying = false;
-              _playbackError = language == 'en'
-                  ? 'The live stream stopped. Please try again.'
-                  : language == 'fa'
-                      ? 'پخش زنده متوقف شد؛ دوباره تلاش کنید.'
-                      : 'ژوندۍ خپرونه ودرېده؛ بیا هڅه وکړئ.';
-            });
-          }
-        }),
-      );
-    } catch (_) {
+
       if (mounted) {
         setState(() {
-          _playbackError = language == 'en'
-              ? 'Unable to start the live stream. Please try again.'
-              : language == 'fa'
-                  ? 'پخش زنده آغاز نشد؛ دوباره تلاش کنید.'
-                  : 'ژوندۍ خپرونه پیل نه شوه؛ بیا هڅه وکړئ.';
-          _isPlaying = false;
+          _isLoadingStream = true;
+          _playbackError = null;
         });
       }
-    } finally {
-      if (mounted) setState(() => _isLoadingStream = false);
+
+      // Load the stream as an explicit URI source. The player-state and
+      // error listeners above keep the controls synchronized on both OSes.
+      if (!_streamLoaded) {
+        await _audioPlayer
+            .setAudioSource(AudioSource.uri(Uri.parse(streamUrl)))
+            .timeout(const Duration(seconds: 20));
+        _streamLoaded = true;
+      }
+
+      // play() remains active for the lifetime of a live stream.
+      unawaited(_audioPlayer.play());
+    } catch (error) {
+      _streamLoaded = false;
+      if (mounted) {
+        setState(() {
+          _isPlaying = false;
+          _isLoadingStream = false;
+          _playbackError = 'Playback failed: $error';
+        });
+      }
     }
   }
 
