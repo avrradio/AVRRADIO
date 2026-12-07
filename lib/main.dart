@@ -152,6 +152,8 @@ class _AvrAppState extends State<AvrApp> {
       switch (_playbackStatus) {
         case 'Ready':
           return 'د اورېدو لپاره چمتو دی؛ د پیل تڼۍ کېکاږئ';
+        case 'Play button tapped':
+          return 'د Play تڼۍ لمس ثبت شو...';
         case 'Connecting to AVR...':
           return 'له افغانستان غږ راډیو سره نښلي...';
         case 'Loading live stream...':
@@ -192,6 +194,19 @@ class _AvrAppState extends State<AvrApp> {
       }
     }
     return 'Status: $_playbackStatus';
+  }
+
+  void _handlePlayTap() {
+    if (_isLoadingStream) return;
+    setState(() {
+      _playbackError = null;
+      _playbackStatus = 'Play button tapped';
+    });
+    // Show an immediate visible response before starting native audio setup.
+    unawaited(Future<void>.delayed(const Duration(milliseconds: 180), () async {
+      if (!mounted) return;
+      await _togglePlayback();
+    }));
   }
 
   @override
@@ -609,42 +624,48 @@ class _AvrAppState extends State<AvrApp> {
             style: const TextStyle(color: Color(0xFFE0E9FF)),
           ),
           const SizedBox(height: 12),
-          Semantics(
-            button: true,
-            label: _isPlaying ? 'Pause AVR Radio' : 'Play AVR Radio',
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: _isLoadingStream
-                    ? null
-                    : () => unawaited(_togglePlayback()),
-                child: SizedBox(
-                  width: 100,
-                  height: 88,
-                  child: Center(
-                    child: _isLoadingStream
-                        ? const SizedBox(
-                            width: 42,
-                            height: 42,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 3,
-                            ),
-                          )
-                        : Icon(
-                            _isPlaying
-                                ? Icons.pause_circle_filled_rounded
-                                : Icons.play_circle_fill_rounded,
-                            size: 66,
-                            color: foreground,
-                          ),
-                  ),
-                ),
+          SizedBox(
+            width: 104,
+            height: 96,
+            child: ElevatedButton(
+              onPressed: _isLoadingStream ? null : _handlePlayTap,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.transparent,
+                foregroundColor: foreground,
+                disabledBackgroundColor: Colors.transparent,
+                disabledForegroundColor: foreground.withValues(alpha: 0.7),
+                elevation: 0,
+                padding: EdgeInsets.zero,
+                shape: const CircleBorder(),
               ),
+              child: _isLoadingStream
+                  ? const SizedBox(
+                      width: 42,
+                      height: 42,
+                      child: CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 3,
+                      ),
+                    )
+                  : Icon(
+                      _isPlaying
+                          ? Icons.pause_circle_filled_rounded
+                          : Icons.play_circle_fill_rounded,
+                      size: 66,
+                      color: foreground,
+                    ),
             ),
           ),
           const SizedBox(height: 4),
+          Text(
+            'AVR iPhone Test Build 36',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: const Color(0xFFE0E9FF).withValues(alpha: 0.75),
+              fontSize: 9,
+            ),
+          ),
+          const SizedBox(height: 3),
           Text(
             _visiblePlaybackStatus(),
             textAlign: TextAlign.center,
