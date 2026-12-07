@@ -27,20 +27,48 @@ jobs:
       - name: Generate Android platform project
         run: flutter create --platforms=android .
 
-      - name: Configure Android app and network permissions
+      - name: Configure Android foreground audio service
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
           path = Path("android/app/src/main/AndroidManifest.xml")
           content = path.read_text()
-          permissions = '    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n'
+          permissions = """    <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.WAKE_LOCK" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+          """
           if "android.permission.INTERNET" not in content:
               content = content.replace("    <application", permissions + "    <application", 1)
-          if 'android:label="' in content:
-              import re
-              content = re.sub(r'android:label="[^"]*"', 'android:label="AVR Radio"', content, count=1)
+          if "xmlns:tools=" not in content:
+              content = content.replace("<manifest ", '<manifest xmlns:tools="http://schemas.android.com/tools" ', 1)
+          content = re.sub(r'android:label="[^"]*"', 'android:label="AVR Radio"', content, count=1)
+          content = re.sub(
+              r'(<activity\b[^>]*android:name=")[^"]+(")',
+              r'\1com.ryanheise.audioservice.AudioServiceActivity\2',
+              content, count=1, flags=re.DOTALL)
+          service = """
+              <service android:name="com.ryanheise.audioservice.AudioService"
+                  android:foregroundServiceType="mediaPlayback"
+                  android:exported="true" tools:ignore="Instantiatable">
+                  <intent-filter>
+                      <action android:name="android.media.browse.MediaBrowserService" />
+                  </intent-filter>
+              </service>
+              <receiver android:name="com.ryanheise.audioservice.MediaButtonReceiver"
+                  android:exported="true" tools:ignore="Instantiatable">
+                  <intent-filter>
+                      <action android:name="android.intent.action.MEDIA_BUTTON" />
+                  </intent-filter>
+              </receiver>
+          """
+          if "com.ryanheise.audioservice.AudioService" not in content:
+              content = content.replace("    </application>", service + "\n    </application>", 1)
           path.write_text(content)
-          print("Configured INTERNET and WAKE_LOCK permissions.")
+          assert "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" in content
+          assert "com.ryanheise.audioservice.AudioServiceActivity" in content
+          print("Configured AVR foreground media playback service and permissions.")
           PY
 
       - name: Remove generated placeholder test
