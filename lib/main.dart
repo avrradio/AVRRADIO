@@ -267,12 +267,12 @@ class _AvrAppState extends State<AvrApp> {
           mainAxisSpacing: 12,
           childAspectRatio: 1.45,
           children: [
-            _feature(Icons.newspaper_rounded, tr('latestNews')),
-            _feature(Icons.mic_rounded, tr('radioShows')),
-            _feature(Icons.school_rounded, tr('education')),
-            _feature(Icons.auto_stories_rounded, tr('artLiterature')),
-            _feature(Icons.translate_rounded, tr('german')),
-            _feature(Icons.radio_rounded, tr('live')),
+            _feature(Icons.newspaper_rounded, tr('latestNews'), targetTab: 2),
+            _feature(Icons.mic_rounded, tr('radioShows'), targetTab: 2),
+            _feature(Icons.school_rounded, tr('education'), targetTab: 2),
+            _feature(Icons.auto_stories_rounded, tr('artLiterature'), targetTab: 2),
+            _feature(Icons.translate_rounded, tr('german'), targetTab: 2),
+            _feature(Icons.radio_rounded, tr('live'), targetTab: 1),
           ],
         ),
       ],
@@ -479,10 +479,10 @@ class _AvrAppState extends State<AvrApp> {
     );
   }
 
-  Widget _feature(IconData icon, String title) {
+  Widget _feature(IconData icon, String title, {required int targetTab}) {
     return InkWell(
       borderRadius: BorderRadius.circular(19),
-      onTap: () => setState(() => selectedTab = 2),
+      onTap: () => setState(() => selectedTab = targetTab),
       child: Container(
         decoration: BoxDecoration(
           gradient: const LinearGradient(
