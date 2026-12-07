@@ -4,11 +4,20 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:just_audio/just_audio.dart';
+import 'package:just_audio_background/just_audio_background.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-void main() => runApp(const AvrApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await JustAudioBackground.init(
+    androidNotificationChannelId: 'com.avr.radio.audio',
+    androidNotificationChannelName: 'AVR Radio playback',
+    androidNotificationOngoing: true,
+  );
+  runApp(const AvrApp());
+}
 
 const Color avrNavy = Color(0xFF082B78);
 const Color avrBlue = Color(0xFF1749D8);
