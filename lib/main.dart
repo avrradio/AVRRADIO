@@ -688,3 +688,5 @@ class AvrMark extends StatelessWidget {
 }
 
 // iOS Cloud Build: formatting and unsigned IPA packaging enabled.
+
+// Android and iOS cloud builds share this Flutter application source.
