@@ -102,7 +102,7 @@ jobs:
                   </intent-filter>
               </receiver>
           '''
-          if "com.ryanheise.audioservice.AudioService" not in content:
+          if '<service android:name="com.ryanheise.audioservice.AudioService"' not in content:
               content = content.replace(
                   "</application>",
                   service + chr(10) + "    </application>",
