@@ -39,7 +39,10 @@ class _AvrAppState extends State<AvrApp> {
   bool lowData = true;
   static const String streamUrl = 'https://a4.asurahosting.com:8580/radio.mp3';
   static const String nowPlayingUrl = 'https://a4.asurahosting.com/api/nowplaying/770';
-  final AudioPlayer _audioPlayer = AudioPlayer();
+  final AudioPlayer _audioPlayer = AudioPlayer(
+    // iOS is activated explicitly below; avoid a second activation inside play().
+    handleAudioSessionActivation: !Platform.isIOS,
+  );
   Timer? _nowPlayingTimer;
   StreamSubscription<PlayerState>? _playerStateSubscription;
   StreamSubscription<PlaybackEvent>? _playbackEventSubscription;
@@ -143,6 +146,54 @@ class _AvrAppState extends State<AvrApp> {
 
   String tr(String key) => translations[language]![key] ?? key;
 
+  String _visiblePlaybackStatus() {
+    if (_playbackError != null) return _playbackError!;
+    if (language == 'ps') {
+      switch (_playbackStatus) {
+        case 'Ready':
+          return 'د اورېدو لپاره چمتو دی؛ د پیل تڼۍ کېکاږئ';
+        case 'Connecting to AVR...':
+          return 'له افغانستان غږ راډیو سره نښلي...';
+        case 'Loading live stream...':
+          return 'د راډیو ژوندی غږ پرانیستل کېږي...';
+        case 'Starting playback...':
+          return 'د راډیو غږ پیلېږي...';
+        case 'Playing':
+          return 'راډیو په ژوندۍ بڼه روانه ده';
+        case 'Paused':
+          return 'راډیو درول شوې ده';
+        case 'Stream ended':
+          return 'د راډیو خپرونه پای ته ورسېده';
+        case 'Playback error':
+        case 'Connection or audio setup failed':
+          return 'د راډیو په غږ کې ستونزه رامنځته شوه';
+        default:
+          return _playbackStatus;
+      }
+    }
+    if (language == 'fa') {
+      switch (_playbackStatus) {
+        case 'Ready':
+          return 'برای شنیدن آماده است؛ دکمه پخش را بزنید';
+        case 'Connecting to AVR...':
+          return 'در حال اتصال به رادیو صدای افغانستان...';
+        case 'Loading live stream...':
+          return 'در حال باز کردن پخش زنده...';
+        case 'Starting playback...':
+          return 'پخش رادیو آغاز می‌شود...';
+        case 'Playing':
+          return 'رادیو به‌صورت زنده در حال پخش است';
+        case 'Paused':
+          return 'رادیو متوقف شده است';
+        case 'Stream ended':
+          return 'پخش رادیو پایان یافت';
+        default:
+          return _playbackStatus;
+      }
+    }
+    return 'Status: $_playbackStatus';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -159,6 +210,10 @@ class _AvrAppState extends State<AvrApp> {
           _playbackStatus = 'Buffering audio...';
         } else if (state.processingState == ProcessingState.completed) {
           _playbackStatus = 'Stream ended';
+        } else if (state.processingState == ProcessingState.error) {
+          _isPlaying = false;
+          _isLoadingStream = false;
+          _playbackStatus = 'Playback error';
         }
       });
     });
@@ -228,9 +283,14 @@ class _AvrAppState extends State<AvrApp> {
       await audioSession
           .configure(const AudioSessionConfiguration.music())
           .timeout(const Duration(seconds: 10));
-      await audioSession
+      final audioSessionActivated = await audioSession
           .setActive(true)
           .timeout(const Duration(seconds: 10));
+      if (Platform.isIOS && !audioSessionActivated) {
+        throw StateError(
+          'iPhone audio session activation was denied. Close any active call or audio session and try again.',
+        );
+      }
 
       if (mounted) {
         setState(() => _playbackStatus = 'Loading live stream...');
@@ -553,34 +613,51 @@ class _AvrAppState extends State<AvrApp> {
             style: const TextStyle(color: Color(0xFFE0E9FF)),
           ),
           const SizedBox(height: 12),
-          IconButton(
-            onPressed: _isLoadingStream ? null : _togglePlayback,
-            iconSize: 66,
-            color: foreground,
-            tooltip: _isPlaying ? 'Pause' : 'Play',
-            icon: _isLoadingStream
-                ? const SizedBox(
-                    width: 42,
-                    height: 42,
-                    child: CircularProgressIndicator(
-                      color: Colors.white,
-                      strokeWidth: 3,
-                    ),
-                  )
-                : Icon(
-                    _isPlaying
-                        ? Icons.pause_circle_filled_rounded
-                        : Icons.play_circle_fill_rounded,
+          Semantics(
+            button: true,
+            label: _isPlaying ? 'Pause AVR Radio' : 'Play AVR Radio',
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: _isLoadingStream
+                    ? null
+                    : () => unawaited(_togglePlayback()),
+                child: SizedBox(
+                  width: 100,
+                  height: 88,
+                  child: Center(
+                    child: _isLoadingStream
+                        ? const SizedBox(
+                            width: 42,
+                            height: 42,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 3,
+                            ),
+                          )
+                        : Icon(
+                            _isPlaying
+                                ? Icons.pause_circle_filled_rounded
+                                : Icons.play_circle_fill_rounded,
+                            size: 66,
+                            color: foreground,
+                          ),
                   ),
+                ),
+              ),
+            ),
           ),
+          const SizedBox(height: 4),
           Text(
-            _playbackError ?? 'Status: $_playbackStatus',
+            _visiblePlaybackStatus(),
             textAlign: TextAlign.center,
             style: TextStyle(
               color: _playbackError == null
                   ? const Color(0xFFE0E9FF)
                   : const Color(0xFFFFD6D6),
-              fontSize: 11,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
               height: 1.4,
             ),
           ),
