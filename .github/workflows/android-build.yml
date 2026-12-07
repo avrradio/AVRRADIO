@@ -53,7 +53,7 @@ jobs:
 
           # Use the package's documented activity directly. This connects the
           # Flutter activity to audio_service's shared media/foreground service.
-          activity_pattern = r'(<activity\\b[^>]*android:name=")[^"]+(")'
+          activity_pattern = r'(<activity\b[^>]*android:name=")[^"]+(")'
           content, activity_count = re.subn(
               activity_pattern,
               r'\\1com.ryanheise.audioservice.AudioServiceActivity\\2',
@@ -83,7 +83,7 @@ jobs:
               content = content.replace("</application>", service + chr(10) + "    </application>", 1)
 
           manifest.write_text(content)
-          assert "android:name=\\" + "com.ryanheise.audioservice.AudioServiceActivity" in content
+          assert 'android:name="com.ryanheise.audioservice.AudioServiceActivity"' in content
           assert "android.permission.POST_NOTIFICATIONS" in content
           assert "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" in content
           assert 'android:name="com.ryanheise.audioservice.AudioService"' in content
