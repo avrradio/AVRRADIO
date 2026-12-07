@@ -29,7 +29,7 @@ class _AvrAppState extends State<AvrApp> {
   final AudioPlayer _audioPlayer = AudioPlayer();
   Timer? _nowPlayingTimer;
   StreamSubscription<PlayerState>? _playerStateSubscription;
-  StreamSubscription<PlayerException>? _playerErrorSubscription;
+  StreamSubscription<PlaybackEvent>? _playbackEventSubscription;
   bool _isPlaying = false;
   bool _isLoadingStream = false;
   bool _streamLoaded = false;
@@ -140,14 +140,17 @@ class _AvrAppState extends State<AvrApp> {
             state.processingState == ProcessingState.buffering;
       });
     });
-    _playerErrorSubscription = _audioPlayer.errorStream.listen((error) {
-      if (!mounted) return;
-      setState(() {
-        _isPlaying = false;
-        _isLoadingStream = false;
-        _playbackError = 'Audio error: ${error.message}';
-      });
-    });
+    _playbackEventSubscription = _audioPlayer.playbackEventStream.listen(
+      (_) {},
+      onError: (Object error, StackTrace stackTrace) {
+        if (!mounted) return;
+        setState(() {
+          _isPlaying = false;
+          _isLoadingStream = false;
+          _playbackError = 'Audio error: $error';
+        });
+      },
+    );
     _refreshNowPlaying();
     _nowPlayingTimer = Timer.periodic(
       const Duration(seconds: 15),
@@ -161,7 +164,7 @@ class _AvrAppState extends State<AvrApp> {
   void dispose() {
     _nowPlayingTimer?.cancel();
     _playerStateSubscription?.cancel();
-    _playerErrorSubscription?.cancel();
+    _playbackEventSubscription?.cancel();
     _audioPlayer.dispose();
     super.dispose();
   }
