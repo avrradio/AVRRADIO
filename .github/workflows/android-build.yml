@@ -36,27 +36,50 @@ jobs:
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           content = manifest.read_text()
 
-          permissions = '''
-              <uses-permission android:name="android.permission.INTERNET" />
-              <uses-permission android:name="android.permission.WAKE_LOCK" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-          '''
-          if "android.permission.INTERNET" not in content:
-              content = content.replace("<application", permissions + chr(10) + "    <application", 1)
+          # Add each permission independently; INTERNET may already exist
+          # from the earlier working build.
+          required_permissions = [
+              "android.permission.INTERNET",
+              "android.permission.WAKE_LOCK",
+              "android.permission.FOREGROUND_SERVICE",
+              "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+              "android.permission.POST_NOTIFICATIONS",
+          ]
+          missing_permissions = [
+              f'    <uses-permission android:name="{permission}" />'
+              for permission in required_permissions
+              if permission not in content
+          ]
+          if missing_permissions:
+              content = content.replace(
+                  "<application",
+                  chr(10).join(missing_permissions) + chr(10) + "    <application",
+                  1,
+              )
 
           if "xmlns:tools=" not in content:
-              content = content.replace("<manifest ", '<manifest xmlns:tools="http://schemas.android.com/tools" ', 1)
+              content = content.replace(
+                  "<manifest ",
+                  '<manifest xmlns:tools="http://schemas.android.com/tools" ',
+                  1,
+              )
 
-          content = re.sub(r'android:label="[^"]*"', 'android:label="AVR Radio"', content, count=1)
+          content = re.sub(
+              r'android:label="[^"]*"',
+              'android:label="AVR Radio"',
+              content,
+              count=1,
+          )
 
-          # Use the package's documented activity directly. This connects the
-          # Flutter activity to audio_service's shared media/foreground service.
-          activity_pattern = r'(<activity\b[^>]*android:name=")[^"]+(")'
+          # AudioServiceActivity is the plugin's documented Flutter entry activity.
+          activity_pattern = r'(<activity\\b[^>]*android:name=")[^"]+(")'
           content, activity_count = re.subn(
               activity_pattern,
-              lambda match: match.group(1) + "com.ryanheise.audioservice.AudioServiceActivity" + match.group(2),
+              lambda match: (
+                  match.group(1)
+                  + "com.ryanheise.audioservice.AudioServiceActivity"
+                  + match.group(2)
+              ),
               content,
               count=1,
               flags=re.DOTALL,
@@ -80,12 +103,16 @@ jobs:
               </receiver>
           '''
           if "com.ryanheise.audioservice.AudioService" not in content:
-              content = content.replace("</application>", service + chr(10) + "    </application>", 1)
+              content = content.replace(
+                  "</application>",
+                  service + chr(10) + "    </application>",
+                  1,
+              )
 
           manifest.write_text(content)
           assert 'android:name="com.ryanheise.audioservice.AudioServiceActivity"' in content
-          assert "android.permission.POST_NOTIFICATIONS" in content
-          assert "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" in content
+          for permission in required_permissions:
+              assert permission in content, f"Missing permission: {permission}"
           assert 'android:name="com.ryanheise.audioservice.AudioService"' in content
           print("Configured AudioServiceActivity, foreground media service and notification permission.")
           PY
