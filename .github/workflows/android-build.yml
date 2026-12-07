@@ -32,21 +32,25 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import re
+
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           content = manifest.read_text()
-          permissions = """    <uses-permission android:name="android.permission.INTERNET" />
+
+          if "android.permission.INTERNET" not in content:
+              permissions = '''
+              <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.WAKE_LOCK" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-          """
-          if "android.permission.INTERNET" not in content:
-              content = content.replace("    <application", permissions + "    <application", 1)
+              '''
+              content = content.replace("<application", permissions + "\\n    <application", 1)
+
           if "xmlns:tools=" not in content:
               content = content.replace("<manifest ", '<manifest xmlns:tools="http://schemas.android.com/tools" ', 1)
+
           content = re.sub(r'android:label="[^"]*"', 'android:label="AVR Radio"', content, count=1)
 
-          # Keep the real Flutter MainActivity as the launcher. It must extend
-          # AudioServiceActivity; replacing its manifest name breaks app launch.
+          # The manifest launcher remains .MainActivity; the Kotlin class extends AudioServiceActivity.
           source = Path("android/app/src/main/kotlin/com/example/avr_radio_app/MainActivity.kt")
           source.parent.mkdir(parents=True, exist_ok=True)
           source.write_text("""package com.example.avr_radio_app
@@ -56,7 +60,7 @@ jobs:
           class MainActivity : AudioServiceActivity()
           """)
 
-          service = """
+          service = '''
               <service android:name="com.ryanheise.audioservice.AudioService"
                   android:foregroundServiceType="mediaPlayback"
                   android:exported="true" tools:ignore="Instantiatable">
@@ -70,14 +74,15 @@ jobs:
                       <action android:name="android.intent.action.MEDIA_BUTTON" />
                   </intent-filter>
               </receiver>
-          """
+          '''
           if "com.ryanheise.audioservice.AudioService" not in content:
-              content = content.replace("    </application>", service + "\\n    </application>", 1)
+              content = content.replace("</application>", service + "\\n    </application>", 1)
+
           manifest.write_text(content)
-          assert "android:name=\\".MainActivity\\"" in content
+          assert 'android:name=".MainActivity"' in content, "Flutter launcher activity was changed"
           assert "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" in content
           assert "class MainActivity : AudioServiceActivity()" in source.read_text()
-          print("Configured launcher activity and background media service.")
+          print("Configured AVR launcher and background media service.")
           PY
 
       - name: Remove generated placeholder test
