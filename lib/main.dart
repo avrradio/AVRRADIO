@@ -229,7 +229,17 @@ class _AvrAppState extends State<AvrApp> {
 
       if (!_streamLoaded) {
         await _audioPlayer
-            .setAudioSource(AudioSource.uri(Uri.parse(streamUrl)))
+            .setAudioSource(
+              AudioSource.uri(
+                Uri.parse(streamUrl),
+                tag: const MediaItem(
+                  id: 'avr-live-radio',
+                  album: 'Afghanistan Voice Radio',
+                  title: 'AVR Live Radio',
+                  artist: 'Afghanistan Voice Radio',
+                ),
+              ),
+            )
             .timeout(const Duration(seconds: 25));
         _streamLoaded = true;
       }
