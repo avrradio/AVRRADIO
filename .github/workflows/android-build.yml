@@ -27,9 +27,21 @@ jobs:
       - name: Generate Android platform project
         run: flutter create --platforms=android .
 
-      - name: Set Android app display name
+      - name: Configure Android app and network permissions
         run: |
-          sed -i 's/android:label="[^"]*"/android:label="AVR Radio"/' android/app/src/main/AndroidManifest.xml
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          content = path.read_text()
+          permissions = '    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n'
+          if "android.permission.INTERNET" not in content:
+              content = content.replace("    <application", permissions + "    <application", 1)
+          if 'android:label="' in content:
+              import re
+              content = re.sub(r'android:label="[^"]*"', 'android:label="AVR Radio"', content, count=1)
+          path.write_text(content)
+          print("Configured INTERNET and WAKE_LOCK permissions.")
+          PY
 
       - name: Remove generated placeholder test
         run: rm -f test/widget_test.dart
