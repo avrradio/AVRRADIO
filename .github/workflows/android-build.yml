@@ -27,7 +27,7 @@ jobs:
       - name: Generate Android platform project
         run: flutter create --platforms=android .
 
-      - name: Configure Android foreground audio service
+      - name: Configure Android media playback service
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -36,13 +36,14 @@ jobs:
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           content = manifest.read_text()
 
-          if "android.permission.INTERNET" not in content:
-              permissions = '''
+          permissions = '''
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.WAKE_LOCK" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
-              '''
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+          '''
+          if "android.permission.INTERNET" not in content:
               content = content.replace("<application", permissions + chr(10) + "    <application", 1)
 
           if "xmlns:tools=" not in content:
@@ -50,15 +51,18 @@ jobs:
 
           content = re.sub(r'android:label="[^"]*"', 'android:label="AVR Radio"', content, count=1)
 
-          # The manifest launcher remains .MainActivity; the Kotlin class extends AudioServiceActivity.
-          source = Path("android/app/src/main/kotlin/com/example/avr_radio_app/MainActivity.kt")
-          source.parent.mkdir(parents=True, exist_ok=True)
-          source.write_text("""package com.example.avr_radio_app
-
-          import com.ryanheise.audioservice.AudioServiceActivity
-
-          class MainActivity : AudioServiceActivity()
-          """)
+          # Use the package's documented activity directly. This connects the
+          # Flutter activity to audio_service's shared media/foreground service.
+          activity_pattern = r'(<activity\\b[^>]*android:name=")[^"]+(")'
+          content, activity_count = re.subn(
+              activity_pattern,
+              r'\\1com.ryanheise.audioservice.AudioServiceActivity\\2',
+              content,
+              count=1,
+              flags=re.DOTALL,
+          )
+          if activity_count != 1:
+              raise RuntimeError("Could not configure the Android audio service activity.")
 
           service = '''
               <service android:name="com.ryanheise.audioservice.AudioService"
@@ -79,10 +83,11 @@ jobs:
               content = content.replace("</application>", service + chr(10) + "    </application>", 1)
 
           manifest.write_text(content)
-          assert 'android:name=".MainActivity"' in content, "Flutter launcher activity was changed"
+          assert "android:name=\\" + "com.ryanheise.audioservice.AudioServiceActivity" in content
+          assert "android.permission.POST_NOTIFICATIONS" in content
           assert "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" in content
-          assert "class MainActivity : AudioServiceActivity()" in source.read_text()
-          print("Configured AVR launcher and background media service.")
+          assert 'android:name="com.ryanheise.audioservice.AudioService"' in content
+          print("Configured AudioServiceActivity, foreground media service and notification permission.")
           PY
 
       - name: Remove generated placeholder test
