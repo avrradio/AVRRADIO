@@ -55,7 +55,7 @@ class _AvrAppState extends State<AvrApp> {
       'settings': 'تنظیمات',
       'welcome': 'ښه راغلاست!',
       'live': 'ژوندۍ راډیو',
-      'notConnected': 'د ژوندۍ خپرونې د اورېدو لپاره Play کېکاږئ.',
+      'notConnected': 'د افغانستان غږ راډیو ژوندۍ خپرونه.',
       'listen': 'د خپرونې د پیل لپاره چمتووالی',
       'explore': 'د AVR برخې',
       'programs': 'راډیويي خپرونې',
@@ -84,7 +84,7 @@ class _AvrAppState extends State<AvrApp> {
       'settings': 'تنظیمات',
       'welcome': 'خوش آمدید!',
       'live': 'رادیوی زنده',
-      'notConnected': 'برای شنیدن پخش زنده، دکمهٔ پخش را بزنید.',
+      'notConnected': 'پخش زنده رادیو صدای افغانستان.',
       'listen': 'آماده‌سازی برای پخش',
       'explore': 'بخش‌های AVR',
       'programs': 'برنامه‌های رادیویی',
@@ -113,7 +113,7 @@ class _AvrAppState extends State<AvrApp> {
       'settings': 'Settings',
       'welcome': 'Welcome!',
       'live': 'Live Radio',
-      'notConnected': 'Press play to listen to the live broadcast.',
+      'notConnected': 'Afghanistan Voice Radio live broadcast.',
       'listen': 'Preparing the live broadcast',
       'explore': 'Explore AVR',
       'programs': 'Radio Programs',
@@ -135,6 +135,10 @@ class _AvrAppState extends State<AvrApp> {
       const Duration(seconds: 15),
       (_) => _refreshNowPlaying(),
     );
+    // Start the live radio automatically when the app first opens.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _togglePlayback();
+    });
   }
 
   @override
