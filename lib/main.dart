@@ -162,7 +162,11 @@ class _AvrAppState extends State<AvrApp> {
     });
     try {
       if (!_streamLoaded) {
-        await _audioPlayer.setUrl(streamUrl);
+        // A live Icecast stream may take time to return its headers. Never
+        // leave the UI stuck in the loading state if the server does not respond.
+        await _audioPlayer
+            .setUrl(streamUrl)
+            .timeout(const Duration(seconds: 15));
         _streamLoaded = true;
       }
       if (mounted) setState(() => _isPlaying = true);
