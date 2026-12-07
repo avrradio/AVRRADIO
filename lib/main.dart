@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_background/just_audio_background.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -15,6 +17,7 @@ Future<void> main() async {
     androidNotificationChannelId: 'com.avr.radio.audio',
     androidNotificationChannelName: 'AVR Radio playback',
     androidNotificationOngoing: true,
+    androidStopForegroundOnPause: false,
   );
   runApp(const AvrApp());
 }
@@ -210,6 +213,12 @@ class _AvrAppState extends State<AvrApp> {
           _playbackError = null;
           _playbackStatus = 'Connecting to AVR...';
         });
+      }
+
+      // Android 13+ requires notification permission before media controls
+      // can be shown normally. Request it from the user's Play action.
+      if (Platform.isAndroid) {
+        await Permission.notification.request();
       }
 
       // Configure the native media session with a bounded wait so the
