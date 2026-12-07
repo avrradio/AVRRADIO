@@ -56,7 +56,7 @@ jobs:
           activity_pattern = r'(<activity\b[^>]*android:name=")[^"]+(")'
           content, activity_count = re.subn(
               activity_pattern,
-              r'\\1com.ryanheise.audioservice.AudioServiceActivity\\2',
+              lambda match: match.group(1) + "com.ryanheise.audioservice.AudioServiceActivity" + match.group(2),
               content,
               count=1,
               flags=re.DOTALL,
