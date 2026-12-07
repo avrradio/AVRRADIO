@@ -27,8 +27,24 @@ jobs:
       - name: Generate iOS platform project
         run: flutter create --platforms=ios .
 
-      - name: Set iOS app display name
-        run: /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName AVR Radio" ios/Runner/Info.plist
+      - name: Configure iOS background audio
+        run: |
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+          path = Path("ios/Runner/Info.plist")
+          with path.open("rb") as f:
+              plist = plistlib.load(f)
+          plist["CFBundleDisplayName"] = "AVR Radio"
+          modes = plist.get("UIBackgroundModes", [])
+          if "audio" not in modes:
+              modes.append("audio")
+          plist["UIBackgroundModes"] = modes
+          with path.open("wb") as f:
+              plistlib.dump(plist, f)
+          assert "audio" in plist["UIBackgroundModes"]
+          print("Enabled iOS background audio mode.")
+          PY
 
       - name: Remove generated placeholder test
         run: rm -f test/widget_test.dart
