@@ -72,7 +72,7 @@ jobs:
           )
 
           # AudioServiceActivity is the plugin's documented Flutter entry activity.
-          activity_pattern = r'(<activity\\b[^>]*android:name=")[^"]+(")'
+          activity_pattern = r'(<activity\b[^>]*android:name=")[^"]+(")'
           content, activity_count = re.subn(
               activity_pattern,
               lambda match: (
