@@ -161,8 +161,21 @@ class _AvrAppState extends State<AvrApp> {
         await _audioPlayer.setUrl(streamUrl);
         _streamLoaded = true;
       }
-      await _audioPlayer.play();
       if (mounted) setState(() => _isPlaying = true);
+      unawaited(
+        _audioPlayer.play().catchError((Object error) {
+          if (mounted) {
+            setState(() {
+              _isPlaying = false;
+              _playbackError = language == 'en'
+                  ? 'The live stream stopped. Please try again.'
+                  : language == 'fa'
+                      ? 'پخش زنده متوقف شد؛ دوباره تلاش کنید.'
+                      : 'ژوندۍ خپرونه ودرېده؛ بیا هڅه وکړئ.';
+            });
+          }
+        }),
+      );
     } catch (_) {
       if (mounted) {
         setState(() {
